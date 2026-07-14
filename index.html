@@ -1,0 +1,1199 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>불끄러 다니는 게임 (프로토타입)</title>
+    <style>
+      :root {
+        --danger-red: #d8402c;
+        --ember-orange: #ff8c2b;
+        --smoke-black: #1b1815;
+        --ash: #2b2723;
+        --concrete: #3d3833;
+        --foam-blue: #4aa8d8;
+        --safe-green: #4cd07a;
+        --paper: #efe6d8;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        background: var(--smoke-black);
+        font-family: "Arial Narrow", Arial, sans-serif;
+        color: var(--paper);
+        overflow: hidden;
+        user-select: none;
+      }
+      #wrap {
+        position: relative;
+        width: 1000px;
+        max-width: 100vw;
+        margin: 0 auto;
+        padding: 14px;
+        background: repeating-linear-gradient(
+          135deg,
+          var(--danger-red) 0 26px,
+          var(--smoke-black) 26px 52px
+        );
+      }
+      #inner {
+        background: var(--ash);
+        padding: 10px;
+        border-radius: 4px;
+      }
+      #hud {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 8px 12px;
+        margin-bottom: 8px;
+        background: var(--concrete);
+        border-radius: 4px;
+        border: 2px solid #111;
+      }
+      #timerBox {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        min-width: 90px;
+      }
+      #timer {
+        font-size: 30px;
+        font-weight: 900;
+        letter-spacing: 1px;
+        color: var(--ember-orange);
+        font-variant-numeric: tabular-nums;
+      }
+      #timerLabel,
+      .hudLabel {
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        color: #bbb;
+      }
+      #stageBox {
+        min-width: 110px;
+        text-align: center;
+      }
+      #stageVal {
+        font-size: 22px;
+        font-weight: 900;
+        color: var(--ember-orange);
+      }
+      #rescueBox {
+        min-width: 130px;
+        text-align: center;
+      }
+      #rescueVal {
+        font-size: 22px;
+        font-weight: 900;
+        color: var(--safe-green);
+      }
+      #gauges {
+        flex: 1;
+        display: flex;
+        gap: 12px;
+        justify-content: flex-end;
+        max-width: 420px;
+      }
+      .gaugeWrap {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 150px;
+      }
+      .gaugeWrap .lbl {
+        font-size: 10px;
+        letter-spacing: 1px;
+        color: #ccc;
+        text-transform: uppercase;
+        margin-bottom: 3px;
+      }
+      .gaugeBar {
+        width: 100%;
+        height: 10px;
+        background: #1e1e1e;
+        border: 2px solid #000;
+        border-radius: 4px;
+        overflow: hidden;
+      }
+      .gaugeBar i {
+        display: block;
+        height: 100%;
+        width: 0%;
+      }
+      #hpBar i {
+        background: #e6483c;
+      }
+      #extBar i {
+        background: var(--foam-blue);
+      }
+      #hoseBar i {
+        background: var(--safe-green);
+      }
+      #ultBar i {
+        background: var(--ember-orange);
+      }
+
+      #stage {
+        position: relative;
+        width: 1000px;
+        max-width: 100%;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: auto;
+        background: var(--concrete);
+        border-radius: 3px;
+        border: 2px solid #000;
+        cursor: crosshair;
+      }
+      #instructions {
+        margin-top: 8px;
+        text-align: center;
+        font-size: 12px;
+        letter-spacing: 1px;
+        color: #999;
+        padding: 6px;
+      }
+      #instructions b {
+        color: var(--ember-orange);
+      }
+
+      #countdown {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 90px;
+        font-weight: 900;
+        color: var(--ember-orange);
+        text-shadow: 0 0 20px rgba(0, 0, 0, 0.8);
+        pointer-events: none;
+      }
+      #countdown.hidden {
+        display: none;
+      }
+
+      #gameover {
+        position: absolute;
+        inset: 0;
+        background: rgba(10, 10, 10, 0.88);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        border-radius: 3px;
+      }
+      #gameover.hidden {
+        display: none;
+      }
+      #goPanel {
+        background: var(--concrete);
+        border: 3px dashed var(--danger-red);
+        padding: 24px 34px;
+        border-radius: 4px;
+        min-width: 320px;
+        text-align: center;
+        color: var(--paper);
+      }
+      #goPanel h1 {
+        margin: 0 0 4px;
+        font-size: 24px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        color: var(--ember-orange);
+      }
+      #goPanel p {
+        margin: 0 0 16px;
+        font-size: 12px;
+        color: #bbb;
+      }
+      #restartBtn {
+        margin-top: 8px;
+        background: var(--ember-orange);
+        border: 2px solid #000;
+        padding: 10px 22px;
+        font-weight: 900;
+        letter-spacing: 1px;
+        border-radius: 3px;
+        cursor: pointer;
+        text-transform: uppercase;
+        font-size: 14px;
+        color: #201400;
+      }
+      #restartBtn:active {
+        transform: translateY(1px);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="wrap">
+      <div id="inner">
+        <div id="hud">
+          <div id="timerBox">
+            <div id="timer">90</div>
+            <div id="timerLabel">남은 시간</div>
+          </div>
+          <div id="stageBox">
+            <div id="stageVal">STAGE 1</div>
+            <div class="hudLabel">현재 단계</div>
+          </div>
+          <div id="rescueBox">
+            <div id="rescueVal">0 / 6</div>
+            <div class="hudLabel">구조 완료</div>
+          </div>
+          <div id="gauges">
+            <div class="gaugeWrap">
+              <div class="lbl">체력</div>
+              <div class="gaugeBar" id="hpBar"><i></i></div>
+            </div>
+            <div class="gaugeWrap">
+              <div class="lbl">소화기</div>
+              <div class="gaugeBar" id="extBar"><i></i></div>
+            </div>
+            <div class="gaugeWrap">
+              <div class="lbl">호스 게이지</div>
+              <div class="gaugeBar" id="hoseBar"><i></i></div>
+            </div>
+            <div class="gaugeWrap">
+              <div class="lbl">필살기</div>
+              <div class="gaugeBar" id="ultBar"><i></i></div>
+            </div>
+          </div>
+        </div>
+        <div id="stage">
+          <canvas id="canvas" width="1000" height="560"></canvas>
+          <div id="countdown" class="hidden">3</div>
+          <div id="gameover" class="hidden">
+            <div id="goPanel">
+              <h1 id="goTitle">진압 종료</h1>
+              <p id="goSub">결과</p>
+              <button id="restartBtn">다시 하기</button>
+            </div>
+          </div>
+        </div>
+        <div id="instructions">
+          <b>WASD</b> 이동 &nbsp;·&nbsp; <b>마우스</b> 조준 &nbsp;·&nbsp;
+          <b>좌클릭(누르고 있기)</b> 소화기 &nbsp;·&nbsp;
+          <b>우클릭(누르고 있기)</b> 호스(게이지 필요) &nbsp;·&nbsp;
+          <b>E</b> 필살기(쿨타임)
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        // ============================================================
+        // 설정값
+        // ============================================================
+        const CFG = {
+          W: 1000,
+          H: 560,
+          playerSpeed: 210,
+          playerRadius: 18,
+          playerMaxHp: 100,
+          ultHpThresholdRatio: 0.7, // 체력이 이 비율 이하일 때만 궁극기 사용 가능 (완화)
+          healPerFireExtinguished: 3, // 불을 완전히 끌 때마다 회복 (줄임)
+          fireContactDps: 20, // 불 안에 서 있으면 초당 이만큼 체력 감소 (상향)
+          fireRadiusBase: 14, // drawFire의 반지름 계산과 반드시 일치시켜야 함
+          fireRadiusGrow: 26,
+
+          // 불씨 (소방관을 서서히 쫓아오는 작은 발사체)
+          emberSpawnChancePerSecPerFire: 0.22,
+          emberSpeed: 78,
+          emberDamage: 5, // 닿으면 아주 약간만 닳음 (살짝 상향)
+          emberRadius: 6,
+          emberLifetime: 6,
+          emberHitInvuln: 0.4, // 한 번 맞으면 잠깐 무적 (연속 틱 방지)
+
+          // 소화기 (기본 무기, 용량 제한) - 버프 적용
+          extRange: 150,
+          extConeDeg: 46, // 절반각
+          extDps: 24,
+          extCapacityMax: 100,
+          extDrainPerSec: 26,
+          extRegenPerSec: 20,
+
+          // 호스 (게이지 차야 사용 가능, 훨씬 강함)
+          hoseRange: 210,
+          hoseConeDeg: 24,
+          hoseDps: 38,
+          hoseGaugeMax: 100,
+          hoseDrainPerSec: 26,
+          hoseGainPerDamage: 0.5, // 소화기로 불을 끌 때 게이지 충전
+
+          // 필살기 (쿨타임식, 화면 넓은 범위 즉시 진화)
+          ultCooldown: 10,
+          ultDuration: 5, // 소방차가 옆에서 뿌려주는 시간(초)
+          ultDps: 55, // 소방차 물줄기 초당 데미지
+          ultBeamHalfWidth: 24, // 물줄기 폭(사거리는 무한)
+          ultSideOffset: 70, // 플레이어 옆 몇 px에 소방차가 붙는지
+
+          // 화재
+          fireStartCount: 4, // 1스테이지 기준 불 개수
+          fireCountPerStage: 2, // 스테이지 오를 때마다 불 개수 증가량
+          fireStartHp: 60,
+          fireMaxHp: 140,
+          fireGameOverHp: 140, // 불 하나가 이 값 이상 커지면 통제 불능으로 게임 오버
+          fireGrowPerSec: 3.2, // 안 끄면 서서히 커짐
+          fireSpreadChancePerSec: 0.12, // 방치하면 옆으로 번질 확률
+          fireSpreadRadius: 70,
+          fireSpreadMinHpToSpread: 70,
+          fireMaxCount: 40,
+
+          // NPC
+          npcCount: 6, // 1스테이지 기준 구조 필요 인원
+          npcCountPerStage: 2, // 스테이지 오를 때마다 구조 인원 증가량
+          npcRescueRadius: 46,
+          npcDangerCheckRadius: 55, // 이 반경 안에 불이 있으면 위험 표시(연출용)
+          fireRespawnDelay: 6, // 전부 소화한 뒤 이 시간(초)이 지나면 다시 서서히 불이 생김
+
+          matchDuration: 45, // 스테이지마다 이 시간이 새로 주어짐 (줄임)
+          countdownFrom: 3,
+        };
+
+        const canvas = document.getElementById("canvas");
+        const ctx = canvas.getContext("2d");
+
+        // ============================================================
+        // 상태
+        // ============================================================
+        let player;
+        let fires = [];
+        let npcs = [];
+        let popups = [];
+        let sprayFx = []; // 분사 이펙트용 파티클
+        let embers = []; // 소방관을 쫓아오는 불씨
+        let matchTimer = CFG.matchDuration;
+        let phase = "countdown";
+        let countdownVal = CFG.countdownFrom;
+        let countdownTimer = 1;
+        let rescuedCount = 0;
+        let totalRescued = 0;
+        let stage = 1;
+        let shake = 0;
+        let ultTimer = 0;
+        let allClearTimer = 0;
+
+        const mouse = { x: CFG.W / 2, y: CFG.H / 2 };
+        const keys = {};
+        const mouseBtn = { left: false, right: false };
+
+        function currentFireCount() {
+          return CFG.fireStartCount + (stage - 1) * CFG.fireCountPerStage;
+        }
+
+        function currentNpcCount() {
+          return CFG.npcCount + (stage - 1) * CFG.npcCountPerStage;
+        }
+
+        function populateStage() {
+          fires = [];
+          for (let i = 0; i < currentFireCount(); i++) {
+            spawnFireAt(
+              120 + Math.random() * (CFG.W - 240),
+              100 + Math.random() * (CFG.H - 200),
+              CFG.fireStartHp,
+            );
+          }
+
+          npcs = [];
+          for (let i = 0; i < currentNpcCount(); i++) {
+            npcs.push({
+              x: 80 + Math.random() * (CFG.W - 160),
+              y: 80 + Math.random() * (CFG.H - 160),
+              rescued: false,
+            });
+          }
+          rescuedCount = 0;
+          allClearTimer = CFG.fireRespawnDelay;
+          matchTimer = CFG.matchDuration;
+        }
+
+        function advanceStage() {
+          stage++;
+          addPopup(player.x, player.y - 80, "STAGE " + stage + "!", "#ffd23c");
+          shake = 8;
+          embers = [];
+          populateStage();
+        }
+
+        function resetGame() {
+          player = {
+            x: CFG.W * 0.5,
+            y: CFG.H * 0.5,
+            angle: 0,
+            hp: CFG.playerMaxHp,
+            hurtInvuln: 0,
+            extCap: CFG.extCapacityMax,
+            hoseGauge: 0,
+            ultCd: 0,
+            spraying: null, // null | "ext" | "hose"
+          };
+
+          embers = [];
+          stage = 1;
+          totalRescued = 0;
+          populateStage();
+
+          popups = [];
+          sprayFx = [];
+          phase = "countdown";
+          countdownVal = CFG.countdownFrom;
+          countdownTimer = 1;
+          ultTimer = 0;
+          truckState = null;
+
+          document.getElementById("gameover").classList.add("hidden");
+          const cd = document.getElementById("countdown");
+          cd.classList.remove("hidden");
+          cd.textContent = countdownVal;
+          updateHud();
+        }
+
+        function spawnFireAt(x, y, hp) {
+          if (fires.length >= CFG.fireMaxCount) return;
+          x = Math.max(30, Math.min(CFG.W - 30, x));
+          y = Math.max(30, Math.min(CFG.H - 30, y));
+          fires.push({ x, y, hp, flicker: Math.random() * Math.PI * 2 });
+        }
+
+        // ============================================================
+        // 입력
+        // ============================================================
+        window.addEventListener("keydown", (e) => {
+          const k = e.key.toLowerCase();
+          if (
+            [" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)
+          )
+            e.preventDefault();
+          if (!keys[k] && k === "e") tryUltimate();
+          keys[k] = true;
+        });
+        window.addEventListener("keyup", (e) => {
+          keys[e.key.toLowerCase()] = false;
+        });
+        canvas.addEventListener("mousemove", (e) => {
+          const r = canvas.getBoundingClientRect();
+          const sx = CFG.W / r.width,
+            sy = CFG.H / r.height;
+          mouse.x = (e.clientX - r.left) * sx;
+          mouse.y = (e.clientY - r.top) * sy;
+        });
+        canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+        canvas.addEventListener("mousedown", (e) => {
+          if (e.button === 0) mouseBtn.left = true;
+          if (e.button === 2) mouseBtn.right = true;
+        });
+        window.addEventListener("mouseup", (e) => {
+          if (e.button === 0) mouseBtn.left = false;
+          if (e.button === 2) mouseBtn.right = false;
+        });
+
+        let truckState = null;
+
+        function tryUltimate() {
+          if (phase !== "playing") return;
+          if (player.ultCd > 0) return;
+          if (ultTimer > 0) return;
+          if (player.hp > CFG.playerMaxHp * CFG.ultHpThresholdRatio) {
+            addPopup(player.x, player.y - 60, "아직 체력이 충분함", "#ffd23c");
+            return;
+          }
+          player.ultCd = CFG.ultCooldown;
+          ultTimer = CFG.ultDuration;
+          shake = 10;
+
+          const perp = player.angle + Math.PI / 2;
+          truckState = {
+            x: player.x + Math.cos(perp) * CFG.ultSideOffset,
+            y: player.y + Math.sin(perp) * CFG.ultSideOffset,
+            angle: player.angle,
+          };
+
+          addPopup(player.x, player.y - 60, "소방차 출동!", "#ffb347");
+        }
+
+        function updateUltimateBeam(dt) {
+          if (ultTimer <= 0 || truckState == null) return;
+          ultTimer = Math.max(0, ultTimer - dt);
+          if (ultTimer <= 0) {
+            truckState = null;
+            return;
+          }
+
+          const truck = truckState;
+          const target = findNearestFire(truck.x, truck.y);
+          if (target) {
+            truck.angle = Math.atan2(target.y - truck.y, target.x - truck.x);
+          }
+          applyBeam(
+            truck.x,
+            truck.y,
+            truck.angle,
+            CFG.ultBeamHalfWidth,
+            CFG.ultDps * dt,
+          );
+
+          if (Math.random() < 0.7) {
+            sprayFx.push({
+              type: "droplet",
+              x: truck.x + Math.cos(truck.angle) * (60 + Math.random() * 300),
+              y: truck.y + Math.sin(truck.angle) * (60 + Math.random() * 300),
+              life: 0.25,
+            });
+          }
+        }
+
+        // 사거리 무제한 직선 물줄기: origin에서 angle 방향으로 뻗어나가는
+        // 폭 halfWidth*2짜리 통로 안의 불/불씨를 전부 때림
+        function applyBeam(originX, originY, angle, halfWidth, dmg) {
+          const dx = Math.cos(angle),
+            dy = Math.sin(angle);
+
+          for (const f of fires) {
+            const vx = f.x - originX,
+              vy = f.y - originY;
+            const forward = vx * dx + vy * dy;
+            if (forward < 0) continue;
+            const perp = Math.abs(vx * -dy + vy * dx);
+            if (perp > halfWidth) continue;
+            const before = f.hp;
+            f.hp = Math.max(0, f.hp - dmg);
+            if (before > 0 && f.hp <= 0)
+              healPlayer(CFG.healPerFireExtinguished);
+          }
+          fires = fires.filter((f) => f.hp > 0);
+
+          for (let i = embers.length - 1; i >= 0; i--) {
+            const e = embers[i];
+            const vx = e.x - originX,
+              vy = e.y - originY;
+            const forward = vx * dx + vy * dy;
+            if (forward < 0) continue;
+            const perp = Math.abs(vx * -dy + vy * dx);
+            if (perp > halfWidth) continue;
+            embers.splice(i, 1);
+          }
+        }
+
+        // ============================================================
+        // 업데이트
+        // ============================================================
+        function addPopup(x, y, text, color) {
+          popups.push({ x, y, text, color, life: 0.9 });
+        }
+
+        function update(dt) {
+          if (shake > 0) shake = Math.max(0, shake - dt * 40);
+
+          if (phase === "countdown") {
+            countdownTimer -= dt;
+            if (countdownTimer <= 0) {
+              countdownVal--;
+              countdownTimer += 1;
+              const cd = document.getElementById("countdown");
+              if (countdownVal <= 0) {
+                cd.classList.add("hidden");
+                phase = "playing";
+              } else {
+                cd.textContent = countdownVal;
+              }
+            }
+            return;
+          }
+          if (phase !== "playing") return;
+
+          matchTimer -= dt;
+          if (matchTimer <= 0) {
+            matchTimer = 0;
+            endGame(false);
+          }
+          document.getElementById("timer").textContent = Math.ceil(matchTimer);
+
+          updatePlayer(dt);
+          updateFireContactDamage(dt);
+          updateEmbers(dt);
+          updateUltimateBeam(dt);
+          updateFires(dt);
+          updateFireRespawn(dt);
+          updateNpcs();
+          updateFx(dt);
+
+          if (player.hp <= 0) {
+            endGame(false, false, true);
+            return;
+          }
+
+          const outOfControl = fires.some((f) => f.hp >= CFG.fireGameOverHp);
+          if (outOfControl) {
+            endGame(false, true);
+            return;
+          }
+
+          if (rescuedCount >= currentNpcCount()) advanceStage();
+
+          updateHud();
+        }
+
+        function updateFireContactDamage(dt) {
+          const p = player;
+          if (p.hurtInvuln > 0) p.hurtInvuln = Math.max(0, p.hurtInvuln - dt);
+          for (const f of fires) {
+            const r = fireRadius(f);
+            const d = Math.hypot(f.x - p.x, f.y - p.y);
+            if (d <= r + CFG.playerRadius * 0.5) {
+              p.hp = Math.max(0, p.hp - CFG.fireContactDps * dt);
+            }
+          }
+        }
+
+        function updateEmbers(dt) {
+          for (const f of fires) {
+            if (Math.random() < CFG.emberSpawnChancePerSecPerFire * dt) {
+              embers.push({
+                x: f.x,
+                y: f.y,
+                life: CFG.emberLifetime,
+              });
+            }
+          }
+
+          for (let i = embers.length - 1; i >= 0; i--) {
+            const e = embers[i];
+            const dx = player.x - e.x,
+              dy = player.y - e.y;
+            const d = Math.hypot(dx, dy) || 1;
+            e.x += (dx / d) * CFG.emberSpeed * dt;
+            e.y += (dy / d) * CFG.emberSpeed * dt;
+            e.life -= dt;
+
+            if (
+              d <= CFG.playerRadius + CFG.emberRadius &&
+              player.hurtInvuln <= 0
+            ) {
+              player.hp = Math.max(0, player.hp - CFG.emberDamage);
+              player.hurtInvuln = CFG.emberHitInvuln;
+              addPopup(
+                player.x,
+                player.y - 30,
+                "-" + CFG.emberDamage,
+                "#ff6b35",
+              );
+              embers.splice(i, 1);
+              continue;
+            }
+            if (e.life <= 0) embers.splice(i, 1);
+          }
+        }
+
+        function findNearestFire(x, y) {
+          let best = null,
+            bestD = Infinity;
+          for (const f of fires) {
+            const d = Math.hypot(f.x - x, f.y - y);
+            if (d < bestD) {
+              bestD = d;
+              best = f;
+            }
+          }
+          return best;
+        }
+
+        function updatePlayer(dt) {
+          const p = player;
+          p.angle = Math.atan2(mouse.y - p.y, mouse.x - p.x);
+
+          let mx = 0,
+            my = 0;
+          if (keys["w"] || keys["arrowup"]) my -= 1;
+          if (keys["s"] || keys["arrowdown"]) my += 1;
+          if (keys["a"] || keys["arrowleft"]) mx -= 1;
+          if (keys["d"] || keys["arrowright"]) mx += 1;
+          const len = Math.hypot(mx, my) || 1;
+          p.x += (mx / len) * CFG.playerSpeed * dt;
+          p.y += (my / len) * CFG.playerSpeed * dt;
+          p.x = Math.max(
+            CFG.playerRadius,
+            Math.min(CFG.W - CFG.playerRadius, p.x),
+          );
+          p.y = Math.max(
+            CFG.playerRadius,
+            Math.min(CFG.H - CFG.playerRadius, p.y),
+          );
+
+          if (p.ultCd > 0) p.ultCd = Math.max(0, p.ultCd - dt);
+
+          // 호스 우선(누르고 있고 게이지 있으면), 아니면 소화기
+          let usingHose = mouseBtn.right && p.hoseGauge > 0;
+          let usingExt = !usingHose && mouseBtn.left && p.extCap > 0;
+
+          if (usingExt) {
+            const target = findNearestFire(p.x, p.y);
+            if (target) p.angle = Math.atan2(target.y - p.y, target.x - p.x);
+          }
+
+          p.spraying = usingHose ? "hose" : usingExt ? "ext" : null;
+
+          if (usingHose) {
+            p.hoseGauge = Math.max(0, p.hoseGauge - CFG.hoseDrainPerSec * dt);
+            applySpray(
+              p,
+              CFG.hoseRange,
+              CFG.hoseConeDeg,
+              CFG.hoseDps * dt,
+              false,
+            );
+            if (Math.random() < 0.6)
+              sprayFx.push(makeDroplet(p, CFG.hoseRange));
+          } else {
+            // 호스 게이지는 안 쓸 때 천천히 회복 안 함(소화기로 불 끌 때만 충전) - 의도된 설계
+          }
+
+          if (usingExt) {
+            p.extCap = Math.max(0, p.extCap - CFG.extDrainPerSec * dt);
+            const dmg = CFG.extDps * dt;
+            const gained = applySpray(
+              p,
+              CFG.extRange,
+              CFG.extConeDeg,
+              dmg,
+              true,
+            );
+            p.hoseGauge = Math.min(
+              CFG.hoseGaugeMax,
+              p.hoseGauge + gained * CFG.hoseGainPerDamage,
+            );
+            if (Math.random() < 0.5) sprayFx.push(makeDroplet(p, CFG.extRange));
+          } else {
+            p.extCap = Math.min(
+              CFG.extCapacityMax,
+              p.extCap + CFG.extRegenPerSec * dt,
+            );
+          }
+        }
+
+        function makeDroplet(p, range) {
+          const spread = (Math.random() - 0.5) * 0.5;
+          const a = p.angle + spread;
+          const dist = range * (0.4 + Math.random() * 0.6);
+          return {
+            type: "droplet",
+            x: p.x + Math.cos(a) * dist,
+            y: p.y + Math.sin(a) * dist,
+            life: 0.25,
+          };
+        }
+
+        // 부채꼴 범위 안의 불에게 dmg 적용, 실제로 가한 총 데미지를 반환
+        function healPlayer(amount) {
+          player.hp = Math.min(CFG.playerMaxHp, player.hp + amount);
+        }
+
+        function applySpray(p, range, coneDeg, dmg, isExt) {
+          let totalDealt = 0;
+          const coneRad = (coneDeg * Math.PI) / 180;
+          for (const f of fires) {
+            const dx = f.x - p.x,
+              dy = f.y - p.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist > range) continue;
+            const angTo = Math.atan2(dy, dx);
+            let diff = Math.abs(angTo - p.angle);
+            if (diff > Math.PI) diff = Math.PI * 2 - diff;
+            if (diff > coneRad) continue;
+            const before = f.hp;
+            f.hp = Math.max(0, f.hp - dmg);
+            totalDealt += before - f.hp;
+            if (before > 0 && f.hp <= 0)
+              healPlayer(CFG.healPerFireExtinguished);
+          }
+          fires = fires.filter((f) => f.hp > 0);
+
+          for (let i = embers.length - 1; i >= 0; i--) {
+            const e = embers[i];
+            const dx = e.x - p.x,
+              dy = e.y - p.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist > range) continue;
+            const angTo = Math.atan2(dy, dx);
+            let diff = Math.abs(angTo - p.angle);
+            if (diff > Math.PI) diff = Math.PI * 2 - diff;
+            if (diff > coneRad) continue;
+            addPopup(e.x, e.y - 10, "슉", "#bfe0ff");
+            embers.splice(i, 1);
+          }
+
+          return totalDealt;
+        }
+
+        function updateFires(dt) {
+          for (const f of fires) {
+            f.flicker += dt * 6;
+            f.hp = Math.min(CFG.fireMaxHp, f.hp + CFG.fireGrowPerSec * dt);
+            if (f.hp >= CFG.fireSpreadMinHpToSpread) {
+              if (Math.random() < CFG.fireSpreadChancePerSec * dt) {
+                const ang = Math.random() * Math.PI * 2;
+                const dist = 30 + Math.random() * CFG.fireSpreadRadius;
+                spawnFireAt(
+                  f.x + Math.cos(ang) * dist,
+                  f.y + Math.sin(ang) * dist,
+                  CFG.fireStartHp * 0.6,
+                );
+              }
+            }
+          }
+        }
+
+        function updateFireRespawn(dt) {
+          if (fires.length === 0) {
+            allClearTimer -= dt;
+            if (allClearTimer <= 0) {
+              spawnFireAt(
+                80 + Math.random() * (CFG.W - 160),
+                80 + Math.random() * (CFG.H - 160),
+                CFG.fireStartHp * 0.5,
+              );
+              addPopup(player.x, player.y - 70, "다시 불이...!", "#ff8c2b");
+              allClearTimer = CFG.fireRespawnDelay;
+            }
+          } else {
+            allClearTimer = CFG.fireRespawnDelay;
+          }
+        }
+
+        function updateNpcs() {
+          if (fires.length > 0) return; // 불이 하나라도 남아있으면 구조 불가
+          for (const n of npcs) {
+            if (n.rescued) continue;
+            const d = Math.hypot(n.x - player.x, n.y - player.y);
+            if (d <= CFG.npcRescueRadius) {
+              n.rescued = true;
+              rescuedCount++;
+              totalRescued++;
+              addPopup(n.x, n.y - 30, "구조!", "#4cd07a");
+            }
+          }
+        }
+
+        function updateFx(dt) {
+          for (let i = sprayFx.length - 1; i >= 0; i--) {
+            sprayFx[i].life -= dt;
+            if (sprayFx[i].life <= 0) sprayFx.splice(i, 1);
+          }
+          for (let i = popups.length - 1; i >= 0; i--) {
+            popups[i].life -= dt;
+            popups[i].y -= dt * 22;
+            if (popups[i].life <= 0) popups.splice(i, 1);
+          }
+        }
+
+        function endGame(won, burnedDown, playerDown) {
+          phase = "over";
+          document.getElementById("goTitle").textContent = playerDown
+            ? "소방관 쓰러짐..."
+            : burnedDown
+              ? "화재 통제 불능! 건물 소실"
+              : won
+                ? "전원 구조 완료!"
+                : "제한시간 종료";
+          document.getElementById("goSub").textContent =
+            "스테이지 " + stage + " · 총 " + totalRescued + "명 구조";
+          document.getElementById("gameover").classList.remove("hidden");
+        }
+
+        // ============================================================
+        // 렌더링
+        // ============================================================
+        function drawEmber(e) {
+          const pulse = 0.5 + Math.sin(performance.now() / 90 + e.x) * 0.5;
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(e.x, e.y, CFG.emberRadius + pulse * 1.5, 0, Math.PI * 2);
+          const grad = ctx.createRadialGradient(
+            e.x,
+            e.y,
+            0,
+            e.x,
+            e.y,
+            CFG.emberRadius + 2,
+          );
+          grad.addColorStop(0, "#ffe08a");
+          grad.addColorStop(1, "#ff6b35");
+          ctx.fillStyle = grad;
+          ctx.fill();
+          ctx.restore();
+        }
+
+        function drawFloor() {
+          ctx.fillStyle = "#3d3833";
+          ctx.fillRect(0, 0, CFG.W, CFG.H);
+          ctx.strokeStyle = "rgba(255,255,255,0.04)";
+          ctx.lineWidth = 1;
+          for (let x = 0; x <= CFG.W; x += 40) {
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, CFG.H);
+            ctx.stroke();
+          }
+          for (let y = 0; y <= CFG.H; y += 40) {
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(CFG.W, y);
+            ctx.stroke();
+          }
+        }
+
+        function fireRadius(f) {
+          const t = f.hp / CFG.fireMaxHp;
+          return CFG.fireRadiusBase + t * CFG.fireRadiusGrow;
+        }
+
+        function drawFire(f) {
+          const r = fireRadius(f);
+          ctx.save();
+          ctx.translate(f.x, f.y);
+
+          ctx.beginPath();
+          ctx.ellipse(0, r * 0.6, r * 0.9, r * 0.3, 0, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(0,0,0,0.3)";
+          ctx.fill();
+
+          if (f.hp >= CFG.fireGameOverHp * 0.75) {
+            const pulse = 0.5 + Math.sin(f.flicker * 2) * 0.5;
+            ctx.save();
+            ctx.globalAlpha = 0.5 + pulse * 0.4;
+            ctx.strokeStyle = "#ff2e2e";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(0, 0, r + 8 + pulse * 4, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          const wob = Math.sin(f.flicker) * 3;
+          ctx.beginPath();
+          ctx.moveTo(0, -r);
+          ctx.quadraticCurveTo(r * 0.7 + wob, -r * 0.2, r * 0.35, r * 0.6);
+          ctx.quadraticCurveTo(0, r * 0.9, -r * 0.35, r * 0.6);
+          ctx.quadraticCurveTo(-r * 0.7 + wob, -r * 0.2, 0, -r);
+          ctx.closePath();
+          const grad = ctx.createLinearGradient(0, -r, 0, r * 0.6);
+          grad.addColorStop(0, "#ffe08a");
+          grad.addColorStop(0.5, "#ff8c2b");
+          grad.addColorStop(1, "#d8402c");
+          ctx.fillStyle = grad;
+          ctx.fill();
+
+          ctx.restore();
+        }
+
+        function drawNpc(n) {
+          ctx.save();
+          ctx.translate(n.x, n.y);
+          if (n.rescued) {
+            ctx.globalAlpha = 0.35;
+          }
+          ctx.beginPath();
+          ctx.ellipse(0, 14, 12, 4, 0, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(0,0,0,0.3)";
+          ctx.fill();
+
+          ctx.fillStyle = n.rescued ? "#7fd99a" : "#efe6d8";
+          ctx.beginPath();
+          ctx.arc(0, 0, 10, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#000";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.restore();
+
+          if (!n.rescued) {
+            ctx.save();
+            ctx.font = "bold 10px Arial";
+            ctx.textAlign = "center";
+            const canRescueNow = fires.length === 0;
+            ctx.fillStyle = canRescueNow ? "#4cd07a" : "#ffd23c";
+            ctx.fillText(
+              canRescueNow ? "구조 가능!" : "불부터 꺼줘!",
+              n.x,
+              n.y - 20,
+            );
+            ctx.restore();
+          }
+        }
+
+        function drawTruckAndBeam() {
+          if (truckState == null) return;
+          const truck = truckState;
+
+          // 무한 사거리 물줄기 (화면 끝까지)
+          const dx = Math.cos(truck.angle),
+            dy = Math.sin(truck.angle);
+          const beamLen = Math.hypot(CFG.W, CFG.H) * 1.5;
+          ctx.save();
+          ctx.globalAlpha = 0.5 + Math.sin(performance.now() / 60) * 0.08;
+          ctx.strokeStyle = "#bfe0ff";
+          ctx.lineWidth = CFG.ultBeamHalfWidth * 2;
+          ctx.beginPath();
+          ctx.moveTo(truck.x, truck.y);
+          ctx.lineTo(truck.x + dx * beamLen, truck.y + dy * beamLen);
+          ctx.stroke();
+          ctx.restore();
+
+          // 소방차 본체
+          ctx.save();
+          ctx.translate(truck.x, truck.y);
+          ctx.rotate(truck.angle);
+          ctx.fillStyle = "#d8402c";
+          ctx.fillRect(-20, -14, 40, 28);
+          ctx.fillStyle = "#efe6d8";
+          ctx.fillRect(-20, -14, 14, 28);
+          ctx.strokeStyle = "#000";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(-20, -14, 40, 28);
+          ctx.restore();
+        }
+
+        function drawPlayer(p) {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+
+          ctx.beginPath();
+          ctx.ellipse(
+            0,
+            CFG.playerRadius * 0.8,
+            CFG.playerRadius * 0.9,
+            CFG.playerRadius * 0.35,
+            0,
+            0,
+            Math.PI * 2,
+          );
+          ctx.fillStyle = "rgba(0,0,0,0.35)";
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(0, 0, CFG.playerRadius, 0, Math.PI * 2);
+          ctx.fillStyle = "#3aa0ff";
+          ctx.fill();
+          ctx.strokeStyle = "#000";
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+
+          ctx.rotate(p.angle);
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(CFG.playerRadius + 10, 0);
+          ctx.strokeStyle = "#111";
+          ctx.lineWidth = 4;
+          ctx.stroke();
+          ctx.restore();
+
+          // 분사 부채꼴 표시
+          if (p.spraying) {
+            const range = p.spraying === "hose" ? CFG.hoseRange : CFG.extRange;
+            const coneDeg =
+              p.spraying === "hose" ? CFG.hoseConeDeg : CFG.extConeDeg;
+            const coneRad = (coneDeg * Math.PI) / 180;
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.arc(p.x, p.y, range, p.angle - coneRad, p.angle + coneRad);
+            ctx.closePath();
+            ctx.fillStyle =
+              p.spraying === "hose"
+                ? "rgba(74,168,216,0.28)"
+                : "rgba(74,168,216,0.16)";
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        function render() {
+          ctx.save();
+          if (shake > 0) {
+            ctx.translate(
+              (Math.random() - 0.5) * shake,
+              (Math.random() - 0.5) * shake,
+            );
+          }
+          drawFloor();
+
+          for (const n of npcs) drawNpc(n);
+          for (const f of fires) drawFire(f);
+          for (const e of embers) drawEmber(e);
+          if (ultTimer > 0) drawTruckAndBeam();
+          drawPlayer(player);
+
+          for (const fx of sprayFx) {
+            if (fx.type === "droplet") {
+              ctx.save();
+              ctx.globalAlpha = Math.max(0, fx.life / 0.25);
+              ctx.fillStyle = "#bfe0ff";
+              ctx.beginPath();
+              ctx.arc(fx.x, fx.y, 3, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
+            }
+          }
+
+          for (const p of popups) {
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, Math.min(1, p.life / 0.9));
+            ctx.font = "bold 16px Arial";
+            ctx.textAlign = "center";
+            ctx.fillStyle = p.color;
+            ctx.fillText(p.text, p.x, p.y);
+            ctx.restore();
+          }
+
+          ctx.restore();
+        }
+
+        // ============================================================
+        // HUD / 루프
+        // ============================================================
+        function updateHud() {
+          document.getElementById("stageVal").textContent = "STAGE " + stage;
+          document.getElementById("rescueVal").textContent =
+            rescuedCount + " / " + currentNpcCount();
+          document.querySelector("#hpBar i").style.width =
+            (player.hp / CFG.playerMaxHp) * 100 + "%";
+          document.querySelector("#extBar i").style.width =
+            (player.extCap / CFG.extCapacityMax) * 100 + "%";
+          document.querySelector("#hoseBar i").style.width =
+            (player.hoseGauge / CFG.hoseGaugeMax) * 100 + "%";
+          document.querySelector("#ultBar i").style.width =
+            (1 - player.ultCd / CFG.ultCooldown) * 100 + "%";
+        }
+
+        let last = performance.now();
+        function loop(now) {
+          const dt = Math.min(0.033, (now - last) / 1000);
+          last = now;
+          update(dt);
+          render();
+          requestAnimationFrame(loop);
+        }
+
+        document
+          .getElementById("restartBtn")
+          .addEventListener("click", resetGame);
+
+        resetGame();
+        requestAnimationFrame(loop);
+      })();
+    </script>
+  </body>
+</html>
